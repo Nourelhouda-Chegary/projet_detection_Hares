@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  python-quality:
+    name: Lint, Typecheck & Test (${{ matrix.service }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [services/inference, services/api]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+
+      - name: Sync dependencies
+        working-directory: ${{ matrix.service }}
+        run: uv sync --locked || uv sync
+
+      - name: Ruff check
+        working-directory: ${{ matrix.service }}
+        run: uv run ruff check .
+
+      - name: Ruff format check
+        working-directory: ${{ matrix.service }}
+        run: uv run ruff format --check .
+
+      - name: Mypy (domain)
+        working-directory: ${{ matrix.service }}
+        run: uv run mypy
+
+      - name: Pytest
+        working-directory: ${{ matrix.service }}
+        run: uv run pytest
+
+  docker-compose-validate:
+    name: Validate Docker Compose
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check docker compose config
+        run: docker compose config -q

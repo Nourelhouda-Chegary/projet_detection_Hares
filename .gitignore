@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+dist/
+build/
+*.egg-info/
+
+# Environment
+.env
+.env.local
+
+# Storage & ML artifacts
+storage/incidents/*
+!storage/incidents/.gitkeep
+ml/data/
+ml/runs/
+ml/weights/*.pt
+ml/weights/*.onnx
+mlruns/
+
+# Frontend
+apps/dashboard/node_modules/
+apps/dashboard/dist/
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
