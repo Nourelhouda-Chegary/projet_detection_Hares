@@ -1,0 +1,16 @@
+{
+  "model_repo": "melihuzunoglu/ppe-detection",
+  "weights_filename": "best.pt",
+  "license": "AGPL-3.0",
+  "raw_model_names": {
+    "0": "helmet",
+    "1": "human",
+    "2": "no-helmet",
+    "3": "vest"
+  },
+  "class_mapping": {
+    "human": "person",
+    "helmet": "helmet",
+    "vest": "vest"
+  }
+}

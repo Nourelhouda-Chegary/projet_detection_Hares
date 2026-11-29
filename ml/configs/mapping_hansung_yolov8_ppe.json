@@ -1,0 +1,22 @@
+{
+  "model_repo": "Hansung-Cho/yolov8-ppe-detection",
+  "weights_filename": "best.pt",
+  "license": "MIT (model card) / AGPL-3.0 (Ultralytics YOLOv8 base)",
+  "raw_model_names": {
+    "0": "Hardhat",
+    "1": "Mask",
+    "2": "NO-Hardhat",
+    "3": "NO-Mask",
+    "4": "NO-Safety Vest",
+    "5": "Person",
+    "6": "Safety Cone",
+    "7": "Safety Vest",
+    "8": "machinery",
+    "9": "vehicle"
+  },
+  "class_mapping": {
+    "Person": "person",
+    "Hardhat": "helmet",
+    "Safety Vest": "vest"
+  }
+}

@@ -21,10 +21,19 @@ build/
 storage/incidents/*
 !storage/incidents/.gitkeep
 ml/data/
+ml/models/
 ml/runs/
 ml/weights/*.pt
 ml/weights/*.onnx
 mlruns/
+*.pt
+*.onnx
+*.mp4
+*.avi
+*.mov
+*.mkv
+tests/data/*.mp4
+outputs/
 
 # Frontend
 apps/dashboard/node_modules/

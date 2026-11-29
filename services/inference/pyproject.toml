@@ -3,7 +3,16 @@ name = "safesite-inference"
 version = "0.1.0"
 description = "SafeSite AI video inference, tracking, business rules, and MJPEG streaming service"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "huggingface-hub>=0.26.0",
+    "lap>=0.5.12",
+    "onnxruntime>=1.19.0",
+    "opencv-python-headless>=4.10.0",
+    "pydantic>=2.9.0",
+    "structlog>=24.4.0",
+    "supervision>=0.25.0",
+    "ultralytics>=8.3.0",
+]
 
 [dependency-groups]
 dev = [
