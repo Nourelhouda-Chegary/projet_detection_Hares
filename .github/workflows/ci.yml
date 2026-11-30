@@ -7,14 +7,9 @@ on:
     branches: [main, master]
 
 jobs:
-  python-quality:
-    name: Lint, Typecheck & Test (${{ matrix.service }})
+  inference-quality:
+    name: Lint, Typecheck & Test (services/inference)
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        service: [services/inference, services/api]
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -25,28 +20,91 @@ jobs:
           python-version: "3.12"
 
       - name: Sync dependencies
-        working-directory: ${{ matrix.service }}
+        working-directory: services/inference
         run: uv sync --locked || uv sync
 
       - name: Ruff check
-        working-directory: ${{ matrix.service }}
+        working-directory: services/inference
         run: uv run ruff check .
 
       - name: Ruff format check
-        working-directory: ${{ matrix.service }}
+        working-directory: services/inference
         run: uv run ruff format --check .
 
       - name: Mypy (domain)
-        working-directory: ${{ matrix.service }}
+        working-directory: services/inference
         run: uv run mypy
 
       - name: Pytest
-        working-directory: ${{ matrix.service }}
+        working-directory: services/inference
         run: uv run pytest
+
+  api-quality:
+    name: Lint, Typecheck & Integration Tests (services/api)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16.6-alpine
+        env:
+          POSTGRES_USER: safesite
+          POSTGRES_PASSWORD: safesite_dev_password
+          POSTGRES_DB: safesite
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7.4.1-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://safesite:safesite_dev_password@localhost:5432/safesite_test
+      REDIS_URL: redis://localhost:6379/0
+      JWT_SECRET_KEY: ci-test-jwt-secret-key-at-least-32-chars
+      INTERNAL_API_TOKEN: ci-test-internal-api-token-32-chars
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+
+      - name: Sync dependencies
+        working-directory: services/api
+        run: uv sync --locked || uv sync
+
+      - name: Ruff check
+        working-directory: services/api
+        run: uv run ruff check .
+
+      - name: Ruff format check
+        working-directory: services/api
+        run: uv run ruff format --check .
+
+      - name: Mypy (domain)
+        working-directory: services/api
+        run: uv run mypy
+
+      - name: Pytest (with real PostgreSQL)
+        working-directory: services/api
+        run: uv run pytest -v
 
   docker-compose-validate:
     name: Validate Docker Compose
     runs-on: ubuntu-latest
+    env:
+      JWT_SECRET_KEY: ci-compose-validation-secret-key
+      INTERNAL_API_TOKEN: ci-compose-internal-token-distinct
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4

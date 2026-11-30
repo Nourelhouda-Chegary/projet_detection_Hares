@@ -21,5 +21,9 @@ COPY src ./src
 COPY tests ./tests
 RUN uv sync --extra-index-url ${TORCH_INDEX_URL} --index-strategy unsafe-best-match
 
-WORKDIR /app
-ENTRYPOINT ["uv", "run", "--directory", "/app/services/inference"]
+ENV PATH="/app/services/inference/.venv/bin:$PATH"
+ENV PYTHONPATH="/app/services/inference/src"
+
+EXPOSE 8001
+
+CMD ["uvicorn", "safesite_inference.service:app", "--host", "0.0.0.0", "--port", "8001"]

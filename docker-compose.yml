@@ -60,6 +60,80 @@ services:
       retries: 10
       start_period: 15s
 
+  api:
+    build:
+      context: ./services/api
+      dockerfile: Dockerfile
+    container_name: safesite-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-safesite}:${POSTGRES_PASSWORD:-safesite_dev_password}@postgres:5432/${POSTGRES_DB:-safesite}
+      REDIS_URL: redis://redis:6379/0
+      REDIS_INCIDENT_QUEUE: ${REDIS_INCIDENT_QUEUE:-safesite:incidents}
+      RETENTION_DAYS: ${RETENTION_DAYS:-30}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY}
+      JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
+      JWT_EXPIRE_MINUTES: ${JWT_EXPIRE_MINUTES:-60}
+      SIGNED_URL_TTL_SECONDS: ${SIGNED_URL_TTL_SECONDS:-180}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+      INCIDENTS_STORAGE_DIR: /app/storage/incidents
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      ADMIN_NAME: ${ADMIN_NAME:-Admin SafeSite}
+      INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN}
+    ports:
+      - "${API_PORT:-8000}:8000"
+    volumes:
+      - ./storage/incidents:/app/storage/incidents
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  inference:
+    build:
+      context: ./services/inference
+      dockerfile: Dockerfile
+    container_name: safesite-inference
+    restart: unless-stopped
+    depends_on:
+      redis:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+    environment:
+      API_URL: http://api:8000
+      INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN}
+      REDIS_URL: redis://redis:6379/0
+      REDIS_INCIDENT_QUEUE: ${REDIS_INCIDENT_QUEUE:-safesite:incidents}
+      INCIDENTS_STORAGE_DIR: /app/storage/incidents
+      MODEL_MAPPING_PATH: ${MODEL_MAPPING_PATH:-/app/ml/configs/mapping_melihuzunoglu_ppe.json}
+      MODEL_PATH: ${MODEL_PATH:-/app/ml/models/melihuzunoglu__ppe-detection/best.pt}
+      YUNET_MODEL_PATH: ${YUNET_MODEL_PATH:-/app/ml/models/yunet/face_detection_yunet_2023mar.onnx}
+      BLUR_FACES: ${BLUR_FACES:-true}
+      INFERENCE_CONF_THRESHOLD: ${INFERENCE_CONF_THRESHOLD:-0.45}
+      INFERENCE_IMG_SIZE: ${INFERENCE_IMG_SIZE:-640}
+      INFERENCE_FRAME_SKIP: ${INFERENCE_FRAME_SKIP:-5}
+    ports:
+      - "${INFERENCE_PORT:-8001}:8001"
+    volumes:
+      - ./storage/incidents:/app/storage/incidents
+      - ./ml:/app/ml:ro
+      - ./tests/data:/app/tests/data:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
 volumes:
   postgres_data:
   redis_data:
